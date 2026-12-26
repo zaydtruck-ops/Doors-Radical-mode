@@ -1,0 +1,59 @@
+local Kill = false
+local eye = game:GetObjects("rbxassetid://127195523659670")[1]
+eye.Parent = game.Workspace
+
+local EyesMain = eye.Scary
+EyesMain.CFrame = game.Workspace.CurrentRooms:GetChildren()[#game.Workspace.CurrentRooms:GetChildren() - 1].Parts.Floor.CFrame + Vector3.new(0,10,0)
+
+local ToxinParticle = EyesMain.Attachment.Toxin
+local BehindParticle = EyesMain.Attachment.Toxin2
+local LoadParticle = EyesMain.Attachment:FindFirstChild("Load")
+
+local ToxinSound = EyesMain.PlaySound
+local ExplodeSound = EyesMain.Explode
+local SpawnSound = EyesMain:FindFirstChild("Scary")
+
+local plr = game.Players.LocalPlayer
+
+ExplodeSound.Volume = 4
+SpawnSound.Volume = 5
+
+ToxinParticle.Enabled = false
+BehindParticle.Enabled = false
+
+task.wait(7)
+SpawnSound.PlaybackSpeed = 0.5
+task.wait(2)
+SpawnSound.PlaybackSpeed = 0.2
+task.wait(1)
+SpawnSound.Volume = 0
+
+ToxinParticle.Enabled = true
+BehindParticle.Enabled = true
+SpawnSound:Stop()
+ExplodeSound:Play()
+ToxinSound:Play()
+
+Kill = true
+
+task.spawn(function()
+  while true do
+    task.wait(2)
+    if Kill == true then
+      plr.Character.Humanoid:TakeDamage(5)
+    end
+  end
+end)
+
+game.ReplicatedStorage.GameData.DoorsOpened.Changed:Wait()
+
+Kill = false
+ToxinParticle.Enabled = false
+BehindParticle.Enabled = false
+LoadParticle.Enabled = false
+
+ToxinSound:Destroy()
+EyesMain.Dissapear:Play()
+
+task.wait(7)
+eye:Destroy()
