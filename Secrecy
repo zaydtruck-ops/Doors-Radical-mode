@@ -1,3 +1,113 @@
+local function ChangeLights(Color, NeonColor, FadeIn, FadeOut)
+	task.spawn(function()
+    local RunService = game:GetService("RunService")
+    local BLUE = NeonColor
+    local NEON_BLUE = NeonColor
+    local FADE_IN_TIME = FadeIn
+    local FADE_OUT_TIME = FadeOut
+    -- Stop the previous effect if it exists.
+    local previousStop = getgenv().LightFixtureColorEffectStop
+    if previousStop then
+        previousStop()
+    end
+    local stopped = false
+    local objects = {}
+    local function StopEffect()
+        stopped = true
+    end
+    getgenv().LightFixtureColorEffectStop = StopEffect
+    -- Track supported objects inside LightFixture models.
+    local function TrackObject(object)
+        if objects[object] then
+            return
+        end
+        local fixture = object:FindFirstAncestor("LightFixture")
+        if not fixture then
+            return
+        end
+        local targetColor
+        if object:IsA("PointLight")
+            or object:IsA("SpotLight")
+            or object:IsA("SurfaceLight") then
+            targetColor = BLUE
+        elseif object:IsA("BasePart")
+            and object.Name == "Neon" then
+            targetColor = NEON_BLUE
+        end
+        if not targetColor then
+            return
+        end
+        objects[object] = {
+            OriginalColor = object.Color,
+            TargetColor = targetColor
+        }
+    end
+    -- Find existing fixtures.
+    for _, object in ipairs(game:GetDescendants()) do
+        TrackObject(object)
+    end
+    -- Detect new fixtures and objects added later.
+    local descendantConnection = game.DescendantAdded:Connect(function(object)
+        TrackObject(object)
+        if object.Name == "LightFixture" then
+            for _, child in ipairs(object:GetDescendants()) do
+                TrackObject(child)
+            end
+        end
+    end)
+    local startTime = os.clock()
+    while not stopped do
+        local elapsed = os.clock() - startTime
+        local alpha
+        local fadingOut = false
+        if elapsed < FADE_IN_TIME then
+            alpha = math.clamp(elapsed / FADE_IN_TIME, 0, 1)
+        else
+            fadingOut = true
+            alpha = math.clamp(
+                (elapsed - FADE_IN_TIME) / FADE_OUT_TIME,
+                0,
+                1
+            )
+        end
+        for object, data in pairs(objects) do
+            if object.Parent then
+                if fadingOut then
+                    object.Color = data.TargetColor:Lerp(
+                        data.OriginalColor,
+                        alpha
+                    )
+                else
+                    object.Color = data.OriginalColor:Lerp(
+                        data.TargetColor,
+                        alpha
+                    )
+                end
+            else
+                objects[object] = nil
+            end
+        end
+        if fadingOut and alpha >= 1 then
+            break
+        end
+        RunService.Heartbeat:Wait()
+    end
+    descendantConnection:Disconnect()
+    -- Only clear the stop function if this is still the active effect.
+    if getgenv().LightFixtureColorEffectStop == StopEffect then
+        getgenv().LightFixtureColorEffectStop = nil
+    end
+    -- Restore original colors if the effect ended naturally.
+    if not stopped then
+        for object, data in pairs(objects) do
+            if object.Parent then
+                object.Color = data.OriginalColor
+            end
+        end
+    end
+	end)
+end
+
 local CustomAchievements = loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/DOORS-Custom-Achievements/main/init.luau"))()
 
 local Spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/DOORS-Entity-Spawner-V2/main/init.luau"))()
@@ -63,7 +173,7 @@ MyEntity:SetCallback("OnSpawned", function()
     sound.Name = "Scream"
     sound.Parent = workspace
     sound.PlaybackSpeed = 0.8
-    sound.Volume = 0.1
+    sound.Volume = 0.7
     sound.SoundId = "rbxassetid://132952369664787"
 
     local DistortionSF = Instance.new("DistortionSoundEffect")
@@ -77,6 +187,7 @@ end)
 
 MyEntity:SetCallback("OnStartMoving", function()
     print("Entity has started moving")
+	ChangeLights(Color3.fromRGB(0, 255, 30), Color3.fromRGB(120, 255, 130), 2, 60)
 end)
 
 MyEntity:SetCallback("OnEnterRoom", function(room: Model, firstTime: boolean)
