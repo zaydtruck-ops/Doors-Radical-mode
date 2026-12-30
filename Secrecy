@@ -168,6 +168,7 @@ local MyEntity = Spawner:Create({
 
 MyEntity:SetCallback("OnSpawned", function()
     print("Entity has spawned")
+	ChangeLights(Color3.fromRGB(0, 255, 30), Color3.fromRGB(120, 255, 130), 0.1, 30)
 
     local sound = Instance.new("Sound")
     sound.Name = "Scream"
@@ -187,7 +188,6 @@ end)
 
 MyEntity:SetCallback("OnStartMoving", function()
     print("Entity has started moving")
-	ChangeLights(Color3.fromRGB(0, 255, 30), Color3.fromRGB(120, 255, 130), 2, 60)
 end)
 
 MyEntity:SetCallback("OnEnterRoom", function(room: Model, firstTime: boolean)
