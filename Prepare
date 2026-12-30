@@ -1,0 +1,113 @@
+local CustomAchievements = loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/DOORS-Custom-Achievements/main/init.luau"))()
+
+game.ReplicatedStorage.GameData.DoorsOpened.Changed:wait()
+
+local Ambience = game:GetObjects("rbxassetid://108684755813635")[1]
+
+Ambience.Parent = workspace
+
+--Flicker lights + sound
+local Module_Events = require(game.ReplicatedStorage.ModulesClient.Module_Events :: ModuleScript)
+
+local currentRoom = workspace.CurrentRooms:FindFirstChild(tostring(game.ReplicatedStorage.GameData.DoorsOpened.Value))
+Module_Events.flicker(currentRoom, 4)
+Ambience:Play()
+
+local number = game.ReplicatedStorage.GameData.DoorsOpened.Value
+local randomNumber = math.random(1, 4)
+
+print(number)
+print(randomNumber)
+
+for i=1, randomNumber do
+    print(game.ReplicatedStorage.GameData.DoorsOpened.Value)
+    game.ReplicatedStorage.GameData.DoorsOpened.Changed:wait()
+end
+
+print("spawning prepare...")
+
+task.wait(0.1)
+
+local spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Entity%20Spawner/V2/Source.lua"))()
+
+local Prepare = spawner.Create({
+    Entity = {
+        Name = "Prepare",
+        Asset = "rbxassetid://129239684809026",
+        HeightOffset = 0
+    },
+
+    Lights = {
+        Flicker = {
+            Enabled = false,
+            Duration = 9
+        },
+        Shatter = false,
+        Repair = true
+    },
+
+    CameraShake = {
+        Enabled = true,
+        Range = 100,
+        Values = {8, 25, 0.1, 1}
+    },
+    Earthquake = {
+        Enabled = false
+    },
+    Movement = {
+        Speed = 250,
+        Delay = 2,
+        Reversed = true
+    },
+
+    Rebounding = {
+        Enabled = false,
+        Type = "Ambush",
+        Min = 3,
+        Max = 4,
+        Delay = 1
+    },
+
+    Damage = {
+        Enabled = true,
+        Range = 40,
+        Amount = 500
+    },
+
+    Crucifixion = {
+        Enabled = false,
+        Range = 40,
+        Resist = false,
+        Break = true
+    },
+
+    Death = {
+        Type = "Guiding",
+        Hints = {"Oh... I don't know this one. I'll call it Prepare.", "If you hear a blood curdling scream, prepare for it.", "He will appear in the next four doors.", "Be careful, and good luck."},
+        Cause = "Prepare"
+    }
+})
+
+Prepare:SetCallback("OnSpawned", function()
+    print("Entity has spawned")
+end)
+
+Prepare:SetCallback("OnDamagePlayer", function(newHealth)
+
+end)
+
+Prepare:SetCallback("OnDespawning", function()
+    print("Entity is despawning")
+    CustomAchievements:Grant({
+        Identifier = "Prepare",
+        Title = "Planned attack",
+        Desc = "You won't get a snack !",
+        Reason = "Survive an encounter with Prepare.",
+        Image = "rbxassetid://79118686882833"
+    }, {
+        CheckOwned = true,
+        Remember = false
+    })
+end)
+
+Prepare:Run()
